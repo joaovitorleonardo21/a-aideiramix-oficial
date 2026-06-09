@@ -1,0 +1,896 @@
+import { useState, useEffect, useRef } from "react";
+
+// ── PALETTE ──────────────────────────────────────────────
+const C = {
+  darkPurple: "#2B004D",
+  midPurple:  "#5B1FA6",
+  green:      "#8BCF3F",
+  white:      "#FFFFFF",
+  lightPurple:"#7B35D4",
+  card:       "#3A0066",
+  overlay:    "rgba(43,0,77,0.92)",
+};
+
+// ── MENU DATA ─────────────────────────────────────────────
+const STORAGE_KEY = "acaideira_menu_v1";
+const ORDERS_KEY  = "acaideira_orders_v1";
+
+const defaultMenu = {
+  acaiBases:["Açaí Tradicional","Açaí Zero","Açaí Mesclado Banana","Açaí Mesclado Ninho","Creme de Ninho","Creme de Ninho Trufado","Creme Maltine","Creme Cupuaçu","Creme de Tapioca","Creme de Morango","Creme de Guaraná","Creme de Abacaxi","Creme de Maracujá"],
+  fruits:["Banana","Morango","Kiwi","Cereja","Coco","Abacaxi"],
+  toppings:["Morango","Chocolate","Uva","Caramelo","Kiwi","Limão","Menta","Nutella","Leite Condensado","Choco Bis Preto","Choco Bis Branco","Cookies and Cream","Amendoim em Pedaços","Fini Dentadura","Fini Beijo","Fini Banana"],
+  accompaniments:["Disquete","Gotas Pretas","Gotas Brancas","Choco Power","Flocos de Arroz","Jujuba","Fini","Negresco Triturado","Ovomaltine","Cereais","Granulado Colorido","Granulado Preto","Leite em Pó","Granola","Farinha Láctea","Amendoim Inteiro","Amendoim Triturado","Amendoim Colorido","Castanha","Paçoca","Passas","Bis","Canudos","Biscoito Oreo","Choco Ball","Serenata","Sonho de Valsa"],
+  acaiSizes:[{label:"290ml",price:12,companions:5},{label:"340ml",price:14,companions:6},{label:"480ml",price:20,companions:8}],
+  icecreamSizes:[{label:"240ml",price:10,companions:4},{label:"340ml",price:14,companions:6},{label:"480ml",price:20,companions:8}],
+  icecreamFlavors:["Morango","Chocolate","Nata","Nata Uva","Nata Goiaba","Napolitano","7 Belo","Pudim","3 Chocolate","Chocolate Meio Amargo","Chiclete com Banana","Serenata","Chocomenta"],
+  sandwiches:[
+    {name:"Hot Dog",price:8,desc:"Pão, salsicha, frango, carne, milho verde, batata palha e ovo de codorna."},
+    {name:"Hot Dog Carne na Nata",price:10,desc:"Pão, salsicha, carne na nata, milho verde, ervilha, batata palha, ovo de codorna, maionese especial e ketchup."},
+    {name:"Mix da Casa",price:8,desc:"Pão da casa, maionese especial, ketchup, salada, queijo, carne e ovo."},
+    {name:"Bacon ao Catupiry",price:8,desc:"Pão da casa, maionese especial, ketchup, salada, bacon, queijo, carne e catupiry."},
+    {name:"4 Queijos",price:8,desc:"Pão da casa, maionese especial, ketchup, salada, carne, queijo, catupiry, cheddar e coalho."},
+    {name:"Tubá à Calabresa",price:8,desc:"Pão da casa, maionese especial, ketchup, salada, calabresa, carne, queijo e cheddar."},
+    {name:"Filé ao Cheddar",price:10,desc:"Pão da casa, maionese especial, ketchup, salada, filé de carne, queijo, carne e cheddar."},
+    {name:"Frango Topzão",price:12,desc:"Pão da casa, maionese especial, ketchup, salada, frango, salsicha, queijo e carne."},
+    {name:"Sertanejo",price:14,desc:"Pão da casa, maionese especial, ketchup, salada, queijo coalho, carne, catupiry e carne de sol."},
+    {name:"Salmão O Top",price:15,desc:"Pão da casa, maionese especial, ketchup, salada, 2 carnes, calabresa, bacon, queijo, ovo e cheddar."},
+    {name:"X-Monstro",price:18,desc:"Pão da casa, maionese especial, ketchup, salada, carne artesanal, ovo, queijo, frango, salsicha, cheddar e bacon."},
+    {name:"Blackout",price:18,desc:"Pão da casa, maionese especial, ketchup, salada, carne artesanal, calabresa, bacon, filé de carne, queijo, ovo e catupiry."},
+  ],
+  salgados:[{name:"Coxinha",price:7},{name:"Rizole",price:7},{name:"Enroladinho",price:7},{name:"Pastel de Forno",price:7},{name:"Empada",price:7},{name:"Bola de Ovo",price:7}],
+  milkshakes:[{name:"Morango",price:17},{name:"Chocolate",price:17},{name:"Ovomaltine",price:17}],
+  juices:[{name:"Uva",price:6},{name:"Morango",price:6},{name:"Maracujá",price:6},{name:"Laranja Natural",price:7},{name:"Graviola",price:6},{name:"Goiaba",price:6},{name:"Cajá",price:6},{name:"Acerola",price:6},{name:"Abacaxi",price:6},{name:"Mangaba",price:6}],
+  drinks:[{name:"Água Mineral",price:2},{name:"Água com Gás",price:4},{name:"Refrigerante 1L",price:10},{name:"Refrigerante Lata",price:6},{name:"Refrigerante KS",price:6},{name:"Refri PET 250ml",price:4},{name:"Coca-Cola 600ml",price:8},{name:"Kapo",price:4},{name:"H2O",price:8},{name:"Aquarius Fresh",price:8}],
+  extras:[{name:"Artesanal",price:5},{name:"Carne de Sol",price:4},{name:"Filé de Carne",price:4},{name:"Frango",price:4},{name:"Ovo",price:2},{name:"Salsicha",price:2},{name:"Bacon",price:3},{name:"Calabresa",price:3},{name:"Queijo Coalho",price:3},{name:"Molho Extra",price:1}],
+};
+
+const categories = [
+  { id:"acai", emoji:"🫐", label:"Açaí" },
+  { id:"sorvetes", emoji:"🍦", label:"Sorvetes" },
+  { id:"sanduiches", emoji:"🥪", label:"Sanduíches" },
+  { id:"salgados", emoji:"🥐", label:"Salgados" },
+  { id:"milkshakes", emoji:"🥤", label:"Milk Shakes" },
+  { id:"sucos", emoji:"🍹", label:"Sucos" },
+  { id:"bebidas", emoji:"🥃", label:"Bebidas" },
+];
+
+// ── LOGO SVG (text-based since we can't use uploaded image in React artifact) ──
+function Logo({ size = 48 }) {
+  return (
+    <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+      <div style={{
+        width: size, height: size,
+        background: `radial-gradient(circle at 40% 35%, #8BCF3F, #5B1FA6)`,
+        borderRadius: "50%",
+        display:"flex", alignItems:"center", justifyContent:"center",
+        fontSize: size * 0.45, boxShadow: "0 4px 20px rgba(139,207,63,0.4)"
+      }}>🫐</div>
+      <div>
+        <div style={{ fontFamily:"'Playfair Display', serif", fontWeight:900, fontSize: size * 0.45, color: C.green, lineHeight:1, letterSpacing:-0.5 }}>AçaíDeira</div>
+        <div style={{ fontFamily:"'Playfair Display', serif", fontStyle:"italic", fontSize: size * 0.28, color: C.white, letterSpacing:2 }}>MIX</div>
+      </div>
+    </div>
+  );
+}
+
+// ── LOAD MENU FROM STORAGE ────────────────────────────────
+function useMenu() {
+  const [menu, setMenu] = useState(defaultMenu);
+  useEffect(() => {
+    (async () => {
+      try {
+        const m = await window.storage.get(STORAGE_KEY, true);
+        if (m) setMenu(JSON.parse(m.value));
+      } catch {}
+    })();
+    const interval = setInterval(async () => {
+      try {
+        const m = await window.storage.get(STORAGE_KEY, true);
+        if (m) setMenu(JSON.parse(m.value));
+      } catch {}
+    }, 10000);
+    return () => clearInterval(interval);
+  }, []);
+  return menu;
+}
+
+// ── SAVE ORDER TO STORAGE ─────────────────────────────────
+async function saveOrder(orderData) {
+  try {
+    let orders = [];
+    try { const o = await window.storage.get(ORDERS_KEY, true); if (o) orders = JSON.parse(o.value); } catch {}
+    orders = [{ ...orderData, id: Date.now(), date: new Date().toLocaleString("pt-BR") }, ...orders];
+    await window.storage.set(ORDERS_KEY, JSON.stringify(orders), true);
+  } catch {}
+}
+
+// ── CART STORE ────────────────────────────────────────────
+function useCart() {
+  const [items, setItems] = useState([]);
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const count = items.reduce((s, i) => s + i.qty, 0);
+
+  const add = (item) => {
+    setItems(prev => {
+      const key = item.key || item.name;
+      const existing = prev.find(i => i.key === key);
+      if (existing) return prev.map(i => i.key === key ? { ...i, qty: i.qty + 1 } : i);
+      return [...prev, { ...item, key, qty: 1 }];
+    });
+  };
+  const remove = (key) => setItems(prev => prev.filter(i => i.key !== key));
+  const update = (key, qty) => {
+    if (qty <= 0) return remove(key);
+    setItems(prev => prev.map(i => i.key === key ? { ...i, qty } : i));
+  };
+  const clear = () => setItems([]);
+  return { items, total, count, add, remove, update, clear };
+}
+
+// ── COMPONENTS ────────────────────────────────────────────
+function Btn({ children, onClick, variant = "primary", style = {}, small }) {
+  const base = {
+    cursor:"pointer", border:"none", borderRadius:50, fontWeight:700,
+    fontFamily:"'Nunito', sans-serif", transition:"all .2s", display:"inline-flex",
+    alignItems:"center", gap:6, letterSpacing:0.5,
+    padding: small ? "8px 18px" : "13px 28px",
+    fontSize: small ? 13 : 15,
+  };
+  const variants = {
+    primary: { background:`linear-gradient(135deg, ${C.green}, #6ba832)`, color: C.darkPurple, boxShadow:`0 4px 20px rgba(139,207,63,0.4)` },
+    secondary: { background:`linear-gradient(135deg, ${C.midPurple}, ${C.lightPurple})`, color: C.white, boxShadow:`0 4px 20px rgba(91,31,166,0.4)` },
+    ghost: { background:"transparent", color: C.green, border:`2px solid ${C.green}` },
+    danger: { background:`linear-gradient(135deg, #e74c3c, #c0392b)`, color: C.white },
+  };
+  return (
+    <button onClick={onClick} style={{ ...base, ...variants[variant], ...style }}
+      onMouseEnter={e => e.currentTarget.style.transform="translateY(-2px) scale(1.02)"}
+      onMouseLeave={e => e.currentTarget.style.transform=""}>
+      {children}
+    </button>
+  );
+}
+
+function Card({ children, style = {}, glow }) {
+  return (
+    <div style={{
+      background: C.card, borderRadius:16, padding:20, border:`1px solid rgba(139,207,63,0.15)`,
+      boxShadow: glow ? `0 0 30px rgba(139,207,63,0.2)` : `0 4px 24px rgba(0,0,0,0.4)`,
+      ...style
+    }}>{children}</div>
+  );
+}
+
+function Badge({ children, color = C.green }) {
+  return (
+    <span style={{ background: color, color: C.darkPurple, borderRadius:20, padding:"3px 10px", fontSize:12, fontWeight:800 }}>
+      {children}
+    </span>
+  );
+}
+
+function SectionTitle({ children, sub }) {
+  return (
+    <div style={{ textAlign:"center", marginBottom:40 }}>
+      <h2 style={{ fontFamily:"'Playfair Display', serif", fontSize:"clamp(28px,5vw,42px)", color: C.white, margin:0 }}>
+        {children}
+      </h2>
+      {sub && <p style={{ color:"rgba(255,255,255,0.6)", marginTop:8, fontSize:15 }}>{sub}</p>}
+      <div style={{ width:60, height:3, background:`linear-gradient(90deg,${C.green},${C.midPurple})`, margin:"12px auto 0", borderRadius:2 }} />
+    </div>
+  );
+}
+
+// ── ACAI BUILDER ──────────────────────────────────────────
+function AcaiBuilder({ onAdd, sizes, flavors, title, fruits: fruitsList, toppings: toppingsList, accompaniments: accompList }) {
+  const [step, setStep] = useState(0);
+  const [selectedSize, setSelectedSize] = useState(null);
+  const [selectedBase, setSelectedBase] = useState(null);
+  const [selected, setSelected] = useState({ fruits:[], toppings:[], accompaniments:[] });
+
+  const allSelected = [...selected.fruits, ...selected.toppings, ...selected.accompaniments];
+  const limit = selectedSize ? selectedSize.companions : 0;
+  const remaining = limit - allSelected.length;
+
+  const toggle = (cat, item) => {
+    setSelected(prev => {
+      const arr = prev[cat];
+      if (arr.includes(item)) return { ...prev, [cat]: arr.filter(x => x !== item) };
+      if (allSelected.length >= limit) return prev;
+      return { ...prev, [cat]: [...arr, item] };
+    });
+  };
+
+  const reset = () => { setStep(0); setSelectedSize(null); setSelectedBase(null); setSelected({ fruits:[], toppings:[], accompaniments:[] }); };
+
+  const handleAdd = () => {
+    const name = `${title} ${selectedSize.label} - ${selectedBase}`;
+    onAdd({ name, price: selectedSize.price, key: `${name}-${Date.now()}`, details: selected });
+    reset();
+  };
+
+  const steps = ["Tamanho","Base","Monte seu pedido"];
+
+  return (
+    <Card glow style={{ maxWidth:700, margin:"0 auto" }}>
+      {/* Steps */}
+      <div style={{ display:"flex", gap:8, marginBottom:24 }}>
+        {steps.map((s, i) => (
+          <div key={i} style={{ flex:1, textAlign:"center" }}>
+            <div style={{
+              width:32, height:32, borderRadius:"50%", margin:"0 auto 6px",
+              background: step >= i ? C.green : "rgba(255,255,255,0.1)",
+              color: step >= i ? C.darkPurple : C.white,
+              display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:14
+            }}>{i + 1}</div>
+            <div style={{ fontSize:11, color: step >= i ? C.green : "rgba(255,255,255,0.4)" }}>{s}</div>
+          </div>
+        ))}
+      </div>
+
+      {step === 0 && (
+        <div>
+          <h3 style={{ color:C.white, marginBottom:16, fontFamily:"'Playfair Display',serif" }}>Escolha o Tamanho</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+            {sizes.map(s => (
+              <div key={s.label} onClick={() => { setSelectedSize(s); setStep(1); }}
+                style={{ border:`2px solid ${selectedSize?.label === s.label ? C.green : "rgba(255,255,255,0.2)"}`,
+                  borderRadius:12, padding:16, textAlign:"center", cursor:"pointer",
+                  background: selectedSize?.label === s.label ? "rgba(139,207,63,0.1)" : "transparent",
+                  transition:"all .2s" }}>
+                <div style={{ fontSize:24, fontWeight:900, color:C.green }}>R$ {s.price}</div>
+                <div style={{ color:C.white, fontWeight:700, fontSize:18 }}>{s.label}</div>
+                <div style={{ color:"rgba(255,255,255,0.5)", fontSize:12, marginTop:4 }}>{s.companions} acompanhamentos</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {step === 1 && (
+        <div>
+          <h3 style={{ color:C.white, marginBottom:16, fontFamily:"'Playfair Display',serif" }}>Escolha a Base</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:8, maxHeight:300, overflowY:"auto" }}>
+            {flavors.map(b => (
+              <div key={b} onClick={() => { setSelectedBase(b); setStep(2); }}
+                style={{ border:`2px solid ${selectedBase === b ? C.green : "rgba(255,255,255,0.15)"}`,
+                  borderRadius:10, padding:"10px 14px", cursor:"pointer",
+                  background: selectedBase === b ? "rgba(139,207,63,0.1)" : "transparent",
+                  color: selectedBase === b ? C.green : C.white, fontSize:14, transition:"all .2s" }}>
+                {b}
+              </div>
+            ))}
+          </div>
+          <Btn variant="ghost" small style={{ marginTop:16 }} onClick={() => setStep(0)}>← Voltar</Btn>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div>
+          {/* Counter */}
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16,
+            background:"rgba(139,207,63,0.1)", borderRadius:10, padding:"10px 16px",
+            border:`1px solid ${remaining === 0 ? C.green : "rgba(139,207,63,0.3)"}` }}>
+            <span style={{ color:C.white, fontWeight:600 }}>Acompanhamentos</span>
+            <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+              <span style={{ color: remaining === 0 ? C.green : C.white, fontWeight:800, fontSize:18 }}>
+                {allSelected.length}/{limit}
+              </span>
+              {remaining > 0 && <Badge color={C.midPurple}>{remaining} restantes</Badge>}
+              {remaining === 0 && <Badge>Completo! ✓</Badge>}
+            </div>
+          </div>
+
+          {[
+            { label:"🍓 Frutas", cat:"fruits", items: fruitsList || [] },
+            { label:"🍫 Coberturas", cat:"toppings", items: toppingsList || [] },
+            { label:"🍪 Acompanhamentos", cat:"accompaniments", items: accompList || [] },
+          ].map(({ label, cat, items }) => (
+            <div key={cat} style={{ marginBottom:16 }}>
+              <h4 style={{ color:C.green, marginBottom:8, fontSize:14 }}>{label}</h4>
+              <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+                {items.map(item => {
+                  const sel = selected[cat].includes(item);
+                  const disabled = !sel && remaining === 0;
+                  return (
+                    <div key={item} onClick={() => !disabled && toggle(cat, item)}
+                      style={{ padding:"5px 12px", borderRadius:20, fontSize:12, cursor: disabled ? "not-allowed" : "pointer",
+                        background: sel ? C.green : "rgba(255,255,255,0.08)",
+                        color: sel ? C.darkPurple : disabled ? "rgba(255,255,255,0.3)" : C.white,
+                        border:`1px solid ${sel ? C.green : "rgba(255,255,255,0.15)"}`,
+                        fontWeight: sel ? 700 : 400, transition:"all .15s",
+                        opacity: disabled ? 0.4 : 1 }}>
+                      {item}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          <div style={{ display:"flex", gap:12, marginTop:20 }}>
+            <Btn variant="ghost" small onClick={() => setStep(1)}>← Voltar</Btn>
+            <Btn variant="primary" onClick={handleAdd} style={{ flex:1 }}>
+              🛒 Adicionar — R$ {selectedSize.price},00
+            </Btn>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// ── CART PANEL ────────────────────────────────────────────
+function CartPanel({ cart, onClose }) {
+  const [checkout, setCheckout] = useState(false);
+  const [form, setForm] = useState({ name:"", phone:"", address:"", number:"", neighborhood:"", city:"Pendências", cep:"", complement:"", delivery:"delivery", payment:"pix", obs:"" });
+
+  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const buildWhatsMsg = () => {
+    const lines = [
+      `🫐 *Pedido AçaíDeira Mix*`,
+      ``,
+      `👤 *Cliente:* ${form.name}`,
+      `📱 *Telefone:* ${form.phone}`,
+      form.delivery === "delivery" ? `📍 *Endereço:* ${form.address}, ${form.number} - ${form.neighborhood}, ${form.city} ${form.cep}` : `🏪 *Retirada no Local*`,
+      ``,
+      `🛒 *Itens:*`,
+      ...cart.items.map(i => `• ${i.name} x${i.qty} = R$ ${(i.price * i.qty).toFixed(2)}`),
+      ``,
+      `💰 *Total: R$ ${cart.total.toFixed(2)}*`,
+      `💳 *Pagamento:* ${form.payment === "pix" ? "PIX - Chave: 84997072860" : "Dinheiro na entrega"}`,
+      form.obs ? `📝 *Obs:* ${form.obs}` : "",
+    ].filter(Boolean).join("\n");
+    return encodeURIComponent(lines);
+  };
+
+  const submitOrder = async () => {
+    await saveOrder({ client: form.name, phone: form.phone, delivery: form.delivery, payment: form.payment, obs: form.obs, total: cart.total, items: cart.items });
+    const url = `https://wa.me/5584999822489?text=${buildWhatsMsg()}`;
+    window.open(url, "_blank");
+    cart.clear();
+    onClose();
+  };
+
+  return (
+    <div style={{ position:"fixed", inset:0, zIndex:1000, display:"flex" }}>
+      <div onClick={onClose} style={{ flex:1, background:"rgba(0,0,0,0.7)" }} />
+      <div style={{
+        width: "min(420px, 100vw)", background: C.darkPurple,
+        borderLeft:`1px solid rgba(139,207,63,0.2)`, display:"flex", flexDirection:"column",
+        overflowY:"auto", padding:24, boxShadow:"-10px 0 40px rgba(0,0,0,0.6)"
+      }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:24 }}>
+          <h2 style={{ color:C.white, margin:0, fontFamily:"'Playfair Display',serif" }}>🛒 Carrinho</h2>
+          <button onClick={onClose} style={{ background:"none", border:"none", color:C.white, fontSize:24, cursor:"pointer" }}>✕</button>
+        </div>
+
+        {cart.items.length === 0 && (
+          <div style={{ textAlign:"center", color:"rgba(255,255,255,0.4)", marginTop:60 }}>
+            <div style={{ fontSize:60 }}>🫐</div>
+            <p>Seu carrinho está vazio</p>
+          </div>
+        )}
+
+        {cart.items.map(item => (
+          <div key={item.key} style={{ borderBottom:`1px solid rgba(255,255,255,0.1)`, paddingBottom:12, marginBottom:12 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+              <div style={{ flex:1 }}>
+                <div style={{ color:C.white, fontWeight:600, fontSize:14 }}>{item.name}</div>
+                <div style={{ color:C.green, fontWeight:700, marginTop:4 }}>R$ {(item.price * item.qty).toFixed(2)}</div>
+              </div>
+              <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                <button onClick={() => cart.update(item.key, item.qty - 1)} style={{ width:28, height:28, borderRadius:"50%", border:`1px solid ${C.green}`, background:"none", color:C.green, cursor:"pointer", fontSize:16 }}>−</button>
+                <span style={{ color:C.white, fontWeight:700, minWidth:20, textAlign:"center" }}>{item.qty}</span>
+                <button onClick={() => cart.update(item.key, item.qty + 1)} style={{ width:28, height:28, borderRadius:"50%", border:`1px solid ${C.green}`, background:"none", color:C.green, cursor:"pointer", fontSize:16 }}>+</button>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {cart.items.length > 0 && !checkout && (
+          <div>
+            <div style={{ background:`linear-gradient(135deg, rgba(139,207,63,0.1), rgba(91,31,166,0.1))`, borderRadius:12, padding:16, marginBottom:16, border:`1px solid rgba(139,207,63,0.3)` }}>
+              <div style={{ display:"flex", justifyContent:"space-between", color:C.white, fontSize:18, fontWeight:700 }}>
+                <span>Total</span>
+                <span style={{ color:C.green }}>R$ {cart.total.toFixed(2)}</span>
+              </div>
+            </div>
+            <Btn variant="primary" onClick={() => setCheckout(true)} style={{ width:"100%", justifyContent:"center" }}>
+              Finalizar Pedido →
+            </Btn>
+          </div>
+        )}
+
+        {checkout && cart.items.length > 0 && (
+          <div>
+            <h3 style={{ color:C.green, marginBottom:16 }}>📋 Seus Dados</h3>
+            {[
+              { k:"name", placeholder:"Seu nome completo" },
+              { k:"phone", placeholder:"Seu WhatsApp" },
+            ].map(({ k, placeholder }) => (
+              <input key={k} value={form[k]} onChange={e => set(k, e.target.value)} placeholder={placeholder}
+                style={{ width:"100%", background:"rgba(255,255,255,0.08)", border:`1px solid rgba(255,255,255,0.2)`, borderRadius:10, padding:"10px 14px", color:C.white, marginBottom:10, fontSize:14, boxSizing:"border-box" }} />
+            ))}
+
+            <div style={{ display:"flex", gap:10, marginBottom:10 }}>
+              {["delivery","pickup"].map(opt => (
+                <div key={opt} onClick={() => set("delivery", opt)}
+                  style={{ flex:1, padding:"10px", borderRadius:10, textAlign:"center", cursor:"pointer",
+                    border:`2px solid ${form.delivery === opt ? C.green : "rgba(255,255,255,0.2)"}`,
+                    color: form.delivery === opt ? C.green : "rgba(255,255,255,0.6)", fontSize:13, fontWeight:600 }}>
+                  {opt === "delivery" ? "🚴 Delivery" : "🏪 Retirar"}
+                </div>
+              ))}
+            </div>
+
+            {form.delivery === "delivery" && (
+              <>
+                {[
+                  { k:"address", placeholder:"Rua / Avenida" },
+                  { k:"number", placeholder:"Número" },
+                  { k:"neighborhood", placeholder:"Bairro" },
+                  { k:"cep", placeholder:"CEP" },
+                  { k:"complement", placeholder:"Complemento (opcional)" },
+                ].map(({ k, placeholder }) => (
+                  <input key={k} value={form[k]} onChange={e => set(k, e.target.value)} placeholder={placeholder}
+                    style={{ width:"100%", background:"rgba(255,255,255,0.08)", border:`1px solid rgba(255,255,255,0.2)`, borderRadius:10, padding:"10px 14px", color:C.white, marginBottom:10, fontSize:14, boxSizing:"border-box" }} />
+                ))}
+              </>
+            )}
+
+            <h3 style={{ color:C.green, marginBottom:12 }}>💳 Pagamento</h3>
+            <div style={{ display:"flex", gap:10, marginBottom:16 }}>
+              {[{ k:"pix", label:"PIX" },{ k:"cash", label:"💵 Dinheiro" }].map(({ k, label }) => (
+                <div key={k} onClick={() => set("payment", k)}
+                  style={{ flex:1, padding:"10px", borderRadius:10, textAlign:"center", cursor:"pointer",
+                    border:`2px solid ${form.payment === k ? C.green : "rgba(255,255,255,0.2)"}`,
+                    color: form.payment === k ? C.green : "rgba(255,255,255,0.6)", fontSize:13, fontWeight:600 }}>
+                  {label}
+                </div>
+              ))}
+            </div>
+
+            {form.payment === "pix" && (
+              <div style={{ background:"rgba(139,207,63,0.1)", border:`1px solid ${C.green}`, borderRadius:12, padding:16, marginBottom:16 }}>
+                <div style={{ color:C.green, fontWeight:700, marginBottom:8 }}>🔑 Chave PIX</div>
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                  <code style={{ color:C.white, fontSize:14 }}>84997072860</code>
+                  <Btn small variant="ghost" onClick={() => navigator.clipboard?.writeText("84997072860")}>Copiar</Btn>
+                </div>
+                <div style={{ color:"rgba(255,255,255,0.5)", fontSize:12, marginTop:8 }}>Após pagar, envie o comprovante no WhatsApp</div>
+              </div>
+            )}
+
+            <textarea value={form.obs} onChange={e => set("obs", e.target.value)} placeholder="Observações (opcional)"
+              rows={3} style={{ width:"100%", background:"rgba(255,255,255,0.08)", border:`1px solid rgba(255,255,255,0.2)`, borderRadius:10, padding:"10px 14px", color:C.white, fontSize:14, marginBottom:16, resize:"none", boxSizing:"border-box" }} />
+
+            <div style={{ background:"rgba(139,207,63,0.1)", border:`1px solid rgba(139,207,63,0.3)`, borderRadius:12, padding:14, marginBottom:16 }}>
+              <div style={{ color:C.white, fontWeight:700, fontSize:18 }}>Total: <span style={{ color:C.green }}>R$ {cart.total.toFixed(2)}</span></div>
+            </div>
+
+            <Btn variant="primary" onClick={submitOrder} style={{ width:"100%", justifyContent:"center", fontSize:16 }}>
+              📲 Confirmar via WhatsApp
+            </Btn>
+            <Btn variant="ghost" small style={{ marginTop:10, width:"100%", justifyContent:"center" }} onClick={() => setCheckout(false)}>
+              ← Voltar ao Carrinho
+            </Btn>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ──────────────────────────────────────────────
+export default function AcaideiraApp() {
+  const [page, setPage] = useState("home");
+  const [activeCategory, setActiveCategory] = useState("acai");
+  const [cartOpen, setCartOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const cart = useCart();
+  const [scrolled, setScrolled] = useState(false);
+  const menu = useMenu();
+
+  useEffect(() => {
+    const handle = () => setScrolled(window.scrollY > 60);
+    window.addEventListener("scroll", handle);
+    return () => window.removeEventListener("scroll", handle);
+  }, []);
+
+  const navTo = (p) => { setPage(p); setMenuOpen(false); window.scrollTo(0,0); };
+
+  // ── NAV ──
+  const Nav = () => (
+    <nav style={{
+      position:"fixed", top:0, left:0, right:0, zIndex:500,
+      background: scrolled ? `rgba(43,0,77,0.97)` : "transparent",
+      backdropFilter: scrolled ? "blur(20px)" : "none",
+      borderBottom: scrolled ? `1px solid rgba(139,207,63,0.2)` : "none",
+      transition:"all .3s", padding:"12px 24px",
+      display:"flex", justifyContent:"space-between", alignItems:"center"
+    }}>
+      <div onClick={() => navTo("home")} style={{ cursor:"pointer" }}><Logo size={40} /></div>
+
+      {/* Desktop links */}
+      <div style={{ display:"flex", gap:24, alignItems:"center" }}>
+        {[["home","Início"],["menu","Cardápio"],["about","Sobre"]].map(([p, label]) => (
+          <button key={p} onClick={() => navTo(p)}
+            style={{ background:"none", border:"none", color: page === p ? C.green : "rgba(255,255,255,0.8)",
+              fontWeight: page === p ? 700 : 500, fontSize:14, cursor:"pointer", fontFamily:"'Nunito',sans-serif",
+              borderBottom: page === p ? `2px solid ${C.green}` : "2px solid transparent", paddingBottom:2 }}>
+            {label}
+          </button>
+        ))}
+
+        {/* Cart */}
+        <button onClick={() => setCartOpen(true)} style={{
+          background:`linear-gradient(135deg,${C.midPurple},${C.lightPurple})`, border:"none",
+          borderRadius:50, padding:"8px 18px", color:C.white, fontWeight:700, cursor:"pointer",
+          display:"flex", alignItems:"center", gap:8, fontSize:14, position:"relative"
+        }}>
+          🛒 Carrinho
+          {cart.count > 0 && (
+            <span style={{ background:C.green, color:C.darkPurple, borderRadius:"50%", width:20, height:20,
+              display:"flex", alignItems:"center", justifyContent:"center", fontSize:11, fontWeight:900 }}>
+              {cart.count}
+            </span>
+          )}
+        </button>
+
+        <Btn small variant="primary" onClick={() => window.open("https://wa.me/5584999822489","_blank")}>
+          📲 WhatsApp
+        </Btn>
+      </div>
+    </nav>
+  );
+
+  // ── HOME PAGE ──
+  const HomePage = () => (
+    <div>
+      {/* HERO */}
+      <section style={{
+        minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center",
+        background:`radial-gradient(ellipse at 20% 50%, rgba(91,31,166,0.6) 0%, transparent 60%),
+                   radial-gradient(ellipse at 80% 20%, rgba(139,207,63,0.2) 0%, transparent 50%),
+                   linear-gradient(180deg, ${C.darkPurple} 0%, #1a0033 100%)`,
+        padding:"120px 24px 60px", textAlign:"center", position:"relative", overflow:"hidden"
+      }}>
+        {[...Array(6)].map((_, i) => (
+          <div key={i} style={{
+            position:"absolute", borderRadius:"50%", opacity:0.06,
+            width: 150 + i * 80, height: 150 + i * 80,
+            border:`2px solid ${i % 2 === 0 ? C.green : C.midPurple}`,
+            top: `${10 + i * 8}%`, left:`${5 + i * 7}%`,
+            animation:`spin${i % 2 === 0 ? "" : "r"} ${15 + i * 5}s linear infinite`,
+          }} />
+        ))}
+
+        <div style={{ position:"relative", zIndex:1, maxWidth:800, margin:"0 auto" }}>
+          <div style={{ display:"inline-flex", alignItems:"center", gap:8, background:"rgba(139,207,63,0.15)",
+            borderRadius:50, padding:"6px 20px", border:`1px solid rgba(139,207,63,0.4)`, marginBottom:24 }}>
+            <span style={{ color:C.green, fontSize:13, fontWeight:700 }}>🚀 Delivery Express — Pendências/RN</span>
+          </div>
+
+          <div style={{ fontSize:80, marginBottom:16 }}>🫐</div>
+
+          <h1 style={{ fontFamily:"'Playfair Display',serif", fontSize:"clamp(36px,7vw,72px)",
+            color:C.white, margin:"0 0 16px", lineHeight:1.1 }}>
+            Monte seu Açaí
+            <br />
+            <span style={{ background:`linear-gradient(135deg,${C.green},#a8e063)`, WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>
+              do seu jeito
+            </span>
+          </h1>
+
+          <p style={{ color:"rgba(255,255,255,0.7)", fontSize:"clamp(16px,2.5vw,20px)", marginBottom:40, maxWidth:500, margin:"0 auto 40px" }}>
+            Açaí, Sorvetes, Sanduíches, Milk Shakes e muito mais.<br />Feito na hora, do jeito que você gosta.
+          </p>
+
+          <div style={{ display:"flex", gap:16, justifyContent:"center", flexWrap:"wrap" }}>
+            <Btn variant="primary" onClick={() => navTo("menu")} style={{ fontSize:17, padding:"15px 36px" }}>
+              🛒 Pedir Agora
+            </Btn>
+            <Btn variant="ghost" onClick={() => window.open("https://wa.me/5584999822489","_blank")} style={{ fontSize:17, padding:"15px 36px" }}>
+              📲 WhatsApp
+            </Btn>
+          </div>
+        </div>
+      </section>
+
+      {/* CATEGORIES */}
+      <section style={{ padding:"80px 24px", background:`linear-gradient(180deg, #1a0033 0%, ${C.darkPurple} 100%)` }}>
+        <div style={{ maxWidth:1100, margin:"0 auto" }}>
+          <SectionTitle sub="Tudo que você precisa em um só lugar">Nossas Categorias</SectionTitle>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))", gap:16 }}>
+            {categories.map((cat, i) => (
+              <div key={cat.id} onClick={() => { navTo("menu"); setActiveCategory(cat.id); }}
+                style={{ background: C.card, borderRadius:16, padding:24, textAlign:"center", cursor:"pointer",
+                  border:`1px solid rgba(139,207,63,0.15)`, transition:"all .25s",
+                  animationDelay:`${i * 0.1}s` }}
+                onMouseEnter={e => { e.currentTarget.style.transform="translateY(-6px)"; e.currentTarget.style.borderColor=C.green; e.currentTarget.style.boxShadow=`0 12px 30px rgba(139,207,63,0.2)`; }}
+                onMouseLeave={e => { e.currentTarget.style.transform=""; e.currentTarget.style.borderColor="rgba(139,207,63,0.15)"; e.currentTarget.style.boxShadow=""; }}>
+                <div style={{ fontSize:42, marginBottom:10 }}>{cat.emoji}</div>
+                <div style={{ color:C.white, fontWeight:700, fontSize:14 }}>{cat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section style={{ padding:"80px 24px", background: C.darkPurple }}>
+        <div style={{ maxWidth:900, margin:"0 auto" }}>
+          <SectionTitle sub="Simples, rápido e gostoso">Como Funciona</SectionTitle>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))", gap:24 }}>
+            {[
+              { n:"01", emoji:"📱", title:"Escolha", desc:"Navegue pelo cardápio e escolha seus produtos favoritos" },
+              { n:"02", emoji:"🎨", title:"Monte", desc:"Personalize seu açaí ou sorvete com os acompanhamentos que quiser" },
+              { n:"03", emoji:"💳", title:"Pague", desc:"Pague via PIX (chave: 84997072860) ou dinheiro na entrega" },
+              { n:"04", emoji:"🚀", title:"Receba", desc:"Aguarde e receba seu pedido quentinho ou geladinho em casa" },
+            ].map((step, i) => (
+              <div key={i} style={{ textAlign:"center", position:"relative" }}>
+                <div style={{ fontSize:11, fontWeight:900, color:C.green, letterSpacing:3, marginBottom:8 }}>{step.n}</div>
+                <div style={{ fontSize:48, marginBottom:12 }}>{step.emoji}</div>
+                <h3 style={{ color:C.white, margin:"0 0 8px", fontFamily:"'Playfair Display',serif" }}>{step.title}</h3>
+                <p style={{ color:"rgba(255,255,255,0.55)", fontSize:14, lineHeight:1.6 }}>{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA BANNER */}
+      <section style={{ padding:"60px 24px",
+        background:`linear-gradient(135deg, ${C.midPurple}, ${C.darkPurple})`,
+        borderTop:`1px solid rgba(139,207,63,0.2)`, borderBottom:`1px solid rgba(139,207,63,0.2)` }}>
+        <div style={{ maxWidth:700, margin:"0 auto", textAlign:"center" }}>
+          <h2 style={{ fontFamily:"'Playfair Display',serif", fontSize:"clamp(24px,4vw,38px)", color:C.white, marginBottom:16 }}>
+            Bateu aquela vontade? 😋
+          </h2>
+          <p style={{ color:"rgba(255,255,255,0.7)", marginBottom:32, fontSize:16 }}>
+            Faça seu pedido agora mesmo e receba em casa em Pendências/RN!<br />
+            WhatsApp: <strong style={{ color:C.green }}>(84) 99982-2489</strong>
+          </p>
+          <div style={{ display:"flex", gap:16, justifyContent:"center", flexWrap:"wrap" }}>
+            <Btn variant="primary" onClick={() => navTo("menu")} style={{ fontSize:16 }}>Ver Cardápio Completo</Btn>
+            <Btn variant="secondary" onClick={() => window.open("https://wa.me/5584999822489","_blank")}>Chamar no WhatsApp</Btn>
+          </div>
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer style={{ background:"#0d0020", padding:"40px 24px", borderTop:`1px solid rgba(255,255,255,0.06)` }}>
+        <div style={{ maxWidth:1100, margin:"0 auto", display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))", gap:40 }}>
+          <div>
+            <Logo size={36} />
+            <p style={{ color:"rgba(255,255,255,0.5)", marginTop:16, fontSize:13, lineHeight:1.7 }}>
+              Av. Alba Miranda Pinheiro, 235 A-F<br />Centro — Pendências/RN<br />📶 Wi-Fi: Acaideiramix / acaideira
+            </p>
+          </div>
+          <div>
+            <h4 style={{ color:C.green, marginBottom:16 }}>Contato</h4>
+            {[
+              { icon:"📱", label:"(84) 99982-2489", href:"https://wa.me/5584999822489" },
+              { icon:"📸", label:"@acaideira_mixx", href:"https://instagram.com/acaideira_mixx" },
+            ].map(({ icon, label, href }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer"
+                style={{ display:"flex", alignItems:"center", gap:8, color:"rgba(255,255,255,0.6)", fontSize:14, marginBottom:10, textDecoration:"none" }}>
+                {icon} {label}
+              </a>
+            ))}
+          </div>
+          <div>
+            <h4 style={{ color:C.green, marginBottom:16 }}>Horário</h4>
+            <p style={{ color:"rgba(255,255,255,0.6)", fontSize:14, lineHeight:2 }}>
+              Segunda a Sábado<br />
+              <strong style={{ color:C.white }}>17h – 23h</strong><br />
+              Domingo<br />
+              <strong style={{ color:C.white }}>16h – 22h</strong>
+            </p>
+          </div>
+          <div>
+            <h4 style={{ color:C.green, marginBottom:16 }}>Pagamento</h4>
+            <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+              {["PIX ✓","Dinheiro ✓"].map(m => <Badge key={m}>{m}</Badge>)}
+            </div>
+            <div style={{ marginTop:16 }}>
+              <div style={{ color:"rgba(255,255,255,0.5)", fontSize:12 }}>Chave PIX:</div>
+              <code style={{ color:C.green, fontSize:14 }}>84997072860</code>
+            </div>
+          </div>
+        </div>
+        <div style={{ textAlign:"center", marginTop:40, color:"rgba(255,255,255,0.25)", fontSize:12, borderTop:`1px solid rgba(255,255,255,0.06)`, paddingTop:24 }}>
+          © 2025 AçaíDeira Mix — Todos os direitos reservados · Instagram: @acaideira_mixx
+          <br />
+          <span style={{ color:"rgba(139,207,63,0.4)", marginTop:6, display:"inline-block" }}>
+            Desenvolvido por <strong style={{ color:"rgba(139,207,63,0.7)" }}>João Vitor Leonardo da Silva</strong>
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+
+  // ── MENU PAGE ──
+  const MenuPage = () => {
+    const addSimple = (item) => cart.add({ ...item, key: `${item.name}-${Date.now()}` });
+
+    const SimpleList = ({ items, emoji }) => (
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))", gap:12 }}>
+        {items.map(item => (
+          <Card key={item.name} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"14px 16px" }}>
+            <div>
+              <div style={{ color:C.white, fontWeight:600, fontSize:14 }}>{emoji} {item.name}</div>
+              {item.desc && <div style={{ color:"rgba(255,255,255,0.45)", fontSize:11, marginTop:4, maxWidth:200 }}>{item.desc}</div>}
+            </div>
+            <div style={{ textAlign:"right", flexShrink:0 }}>
+              <div style={{ color:C.green, fontWeight:800, marginBottom:6 }}>R$ {item.price},00</div>
+              <Btn small variant="secondary" onClick={() => addSimple(item)}>+ Add</Btn>
+            </div>
+          </Card>
+        ))}
+      </div>
+    );
+
+    return (
+      <div style={{ paddingTop:80, minHeight:"100vh", background:`linear-gradient(180deg, ${C.darkPurple} 0%, #1a0033 100%)` }}>
+        <div style={{ maxWidth:1100, margin:"0 auto", padding:"40px 24px" }}>
+          <SectionTitle sub="Feito com carinho, do jeito que você gosta">Cardápio Completo</SectionTitle>
+
+          {/* Category Tabs */}
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap", justifyContent:"center", marginBottom:40 }}>
+            {categories.map(cat => (
+              <button key={cat.id} onClick={() => setActiveCategory(cat.id)}
+                style={{ padding:"8px 20px", borderRadius:50, border:`2px solid ${activeCategory === cat.id ? C.green : "rgba(255,255,255,0.2)"}`,
+                  background: activeCategory === cat.id ? `rgba(139,207,63,0.15)` : "transparent",
+                  color: activeCategory === cat.id ? C.green : "rgba(255,255,255,0.6)",
+                  fontWeight: activeCategory === cat.id ? 700 : 500, cursor:"pointer", fontSize:13,
+                  fontFamily:"'Nunito',sans-serif", transition:"all .2s" }}>
+                {cat.emoji} {cat.label}
+              </button>
+            ))}
+          </div>
+
+          {activeCategory === "acai" && (
+            <div>
+              <h3 style={{ color:C.green, marginBottom:24, fontFamily:"'Playfair Display',serif", fontSize:24 }}>🫐 Monte seu Açaí</h3>
+              <AcaiBuilder onAdd={cart.add} sizes={menu.acaiSizes} flavors={menu.acaiBases} title="Açaí" fruits={menu.fruits} toppings={menu.toppings} accompaniments={menu.accompaniments} />
+            </div>
+          )}
+
+          {activeCategory === "sorvetes" && (
+            <div>
+              <h3 style={{ color:C.green, marginBottom:24, fontFamily:"'Playfair Display',serif", fontSize:24 }}>🍦 Monte seu Sorvete</h3>
+              <AcaiBuilder onAdd={cart.add} sizes={menu.icecreamSizes} flavors={menu.icecreamFlavors} title="Sorvete" fruits={menu.fruits} toppings={menu.toppings} accompaniments={menu.accompaniments} />
+            </div>
+          )}
+
+          {activeCategory === "sanduiches" && (
+            <div>
+              <h3 style={{ color:C.green, marginBottom:24, fontFamily:"'Playfair Display',serif", fontSize:24 }}>🥪 Sanduíches</h3>
+              <SimpleList items={menu.sandwiches} emoji="🥪" />
+              <h3 style={{ color:C.green, margin:"32px 0 16px", fontFamily:"'Playfair Display',serif", fontSize:20 }}>🥐 Salgados</h3>
+              <SimpleList items={menu.salgados} emoji="🥐" />
+              <h3 style={{ color:C.green, margin:"24px 0 12px", fontFamily:"'Playfair Display',serif", fontSize:16 }}>➕ Acréscimos para Sanduíches</h3>
+              <SimpleList items={menu.extras} emoji="➕" />
+            </div>
+          )}
+
+          {activeCategory === "salgados" && (
+            <div>
+              <h3 style={{ color:C.green, marginBottom:24, fontFamily:"'Playfair Display',serif", fontSize:24 }}>🥐 Salgados</h3>
+              <SimpleList items={menu.salgados} emoji="🥐" />
+            </div>
+          )}
+
+          {activeCategory === "milkshakes" && (
+            <div>
+              <h3 style={{ color:C.green, marginBottom:24, fontFamily:"'Playfair Display',serif", fontSize:24 }}>🥤 Milk Shakes</h3>
+              <SimpleList items={menu.milkshakes} emoji="🥤" />
+            </div>
+          )}
+
+          {activeCategory === "sucos" && (
+            <div>
+              <h3 style={{ color:C.green, marginBottom:24, fontFamily:"'Playfair Display',serif", fontSize:24 }}>🍹 Sucos</h3>
+              <SimpleList items={menu.juices} emoji="🍹" />
+              <h3 style={{ color:C.green, margin:"32px 0 16px", fontFamily:"'Playfair Display',serif", fontSize:20 }}>🥛 Vitaminas — R$ 7,00</h3>
+              <Card><p style={{ color:"rgba(255,255,255,0.7)", margin:0 }}>Todos os sabores disponíveis — R$ 7,00 cada</p></Card>
+            </div>
+          )}
+
+          {activeCategory === "bebidas" && (
+            <div>
+              <h3 style={{ color:C.green, marginBottom:24, fontFamily:"'Playfair Display',serif", fontSize:24 }}>🥃 Bebidas</h3>
+              <SimpleList items={menu.drinks} emoji="🥃" />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // ── ABOUT PAGE ──
+  const AboutPage = () => (
+    <div style={{ paddingTop:80, minHeight:"100vh", background:`linear-gradient(180deg, ${C.darkPurple} 0%, #1a0033 100%)` }}>
+      <div style={{ maxWidth:800, margin:"0 auto", padding:"60px 24px" }}>
+        <SectionTitle sub="Nossa história">Sobre a AçaíDeira Mix</SectionTitle>
+        <Card glow style={{ marginBottom:24 }}>
+          <p style={{ color:"rgba(255,255,255,0.8)", lineHeight:1.8, fontSize:15 }}>
+            A <strong style={{ color:C.green }}>AçaíDeira Mix</strong> nasceu com um propósito simples: 
+            trazer o melhor açaí, sorvetes e lanches para Pendências/RN. Com amor, qualidade e 
+            muita criatividade em cada pedido.
+          </p>
+          <p style={{ color:"rgba(255,255,255,0.8)", lineHeight:1.8, fontSize:15, marginTop:12 }}>
+            Acreditamos que cada cliente merece personalizar seu pedido do seu jeito. 
+            Por isso, oferecemos um cardápio completo com diversas bases, frutas, coberturas e acompanhamentos.
+          </p>
+        </Card>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:16, marginBottom:24 }}>
+          {[
+            { emoji:"📍", title:"Endereço", value:"Av. Alba Miranda Pinheiro, 235 A-F\nCentro — Pendências/RN" },
+            { emoji:"📱", title:"WhatsApp", value:"(84) 99982-2489" },
+            { emoji:"📸", title:"Instagram", value:"@acaideira_mixx" },
+            { emoji:"💳", title:"PIX", value:"84997072860" },
+          ].map(({ emoji, title, value }) => (
+            <Card key={title}>
+              <div style={{ fontSize:32, marginBottom:8 }}>{emoji}</div>
+              <div style={{ color:C.green, fontWeight:700, marginBottom:4 }}>{title}</div>
+              <div style={{ color:"rgba(255,255,255,0.7)", fontSize:14, whiteSpace:"pre-line" }}>{value}</div>
+            </Card>
+          ))}
+        </div>
+        <div style={{ textAlign:"center" }}>
+          <Btn variant="primary" onClick={() => navTo("menu")} style={{ marginRight:12 }}>Ver Cardápio</Btn>
+          <Btn variant="secondary" onClick={() => window.open("https://wa.me/5584999822489","_blank")}>Falar Conosco</Btn>
+        </div>
+
+        <div style={{ marginTop:48, textAlign:"center", borderTop:`1px solid rgba(255,255,255,0.08)`, paddingTop:32 }}>
+          <p style={{ color:"rgba(255,255,255,0.3)", fontSize:13 }}>
+            Desenvolvido por{" "}
+            <strong style={{ color: C.green, opacity:0.8 }}>João Vitor Leonardo da Silva</strong>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{
+      minHeight:"100vh", background: C.darkPurple, color:C.white,
+      fontFamily:"'Nunito', 'Segoe UI', sans-serif"
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Nunito:wght@400;500;600;700;800;900&display=swap');
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { background: #2B004D; }
+        ::-webkit-scrollbar { width:6px; }
+        ::-webkit-scrollbar-track { background: #1a0033; }
+        ::-webkit-scrollbar-thumb { background: #5B1FA6; border-radius:3px; }
+        @keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+        @keyframes spinr { from{transform:rotate(0)} to{transform:rotate(-360deg)} }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+      `}</style>
+
+      <Nav />
+
+      {page === "home" && <HomePage />}
+      {page === "menu" && <MenuPage />}
+      {page === "about" && <AboutPage />}
+
+      {/* Floating WhatsApp */}
+      <a href="https://wa.me/5584999822489" target="_blank" rel="noopener noreferrer"
+        style={{ position:"fixed", bottom:24, right:24, zIndex:400,
+          width:60, height:60, borderRadius:"50%", background:"#25D366",
+          display:"flex", alignItems:"center", justifyContent:"center", fontSize:28,
+          boxShadow:"0 4px 20px rgba(37,211,102,0.5)", textDecoration:"none",
+          animation:"pulse 2s infinite" }}>
+        💬
+      </a>
+
+      {/* Cart Panel */}
+      {cartOpen && <CartPanel cart={cart} onClose={() => setCartOpen(false)} />}
+    </div>
+  );
+}
